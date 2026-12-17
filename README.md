@@ -1,0 +1,39 @@
+# Tablas de multiplicar
+
+Motor casero para practicar las tablas del 1 al 10: registra cada intento, calcula el
+dominio de cada hecho (semáforo) y elige la siguiente pregunta con repaso espaciado tipo
+Leitner. Trivia es el primer juego sobre ese motor.
+
+- Especificación: página de Notion "Juegos de multiplicacion".
+- Diseño: `~/Desktop/wireframes-multiplicar` (wireframes y `GUIA-UX-UI.md`; si difieren, gana el wireframe).
+
+## Arrancar
+
+```bash
+uv sync
+scripts/run.sh            # http://<IP-del-equipo>:8000 desde cualquier dispositivo de la red de casa
+```
+
+Variables: `PORT` (por defecto 8000) y `MULTIPLICAR_DB` (por defecto `data/multiplicar.db`).
+Si el móvil no llega, abre el puerto 8000 en el cortafuegos del equipo.
+
+## Pruebas
+
+```bash
+uv run pytest
+```
+
+## Estructura
+
+| Ruta | Qué hay |
+|---|---|
+| `app/engine/` | Lógica pura: hechos, semáforo, cajas Leitner, selección, opciones de Trivia, resumen, racha, recomendadas |
+| `app/repo.py` | SQLite + reglas que combinan motor y datos (sesiones, intentos, progreso) |
+| `app/api.py` | API REST en `/api` |
+| `static/` | Frontend vanilla (SPA por hash, mismas rutas que los wireframes) |
+
+## Datos
+
+Todo vive en un único archivo SQLite. **Respaldo** = copiar `data/multiplicar.db` con el
+servidor detenido. La tabla `attempts` es la fuente de verdad; `fact_state` (cajas) es una
+caché que se puede reconstruir desde el historial (`Store.rebuild_fact_state`).

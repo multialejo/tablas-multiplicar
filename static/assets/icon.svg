@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+      <rect x="14" y="18" width="172" height="168" rx="40" fill="#fff" stroke="#e3dfd3" stroke-width="2"/>
+      <g>
+        <circle cx="55" cy="64" r="12" fill="#ff8a3d"/><circle cx="85" cy="64" r="12" fill="#ff8a3d"/><circle cx="115" cy="64" r="12" fill="#ff8a3d"/><circle cx="145" cy="64" r="12" fill="#ff8a3d"/>
+        <circle cx="55" cy="96" r="12" fill="#2fa84f"/><circle cx="85" cy="96" r="12" fill="#2fa84f"/><circle cx="115" cy="96" r="12" fill="#2fa84f"/><circle cx="145" cy="96" r="12" fill="#2fa84f"/>
+        <circle cx="55" cy="128" r="12" fill="#3b82f6"/><circle cx="85" cy="128" r="12" fill="#3b82f6"/><circle cx="115" cy="128" r="12" fill="#3b82f6"/><circle cx="145" cy="128" r="12" fill="#3b82f6"/>
+      </g>
+      <text x="100" y="170" text-anchor="middle" font-family="ui-rounded, 'SF Pro Rounded', Nunito, system-ui, sans-serif" font-size="22" font-weight="800" fill="#1d1d1b">3 × 4 = 12</text>
+      <circle cx="172" cy="30" r="26" fill="#2fa84f" stroke="#fff" stroke-width="4"/>
+      <path d="M161 31l7 7 15-16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
