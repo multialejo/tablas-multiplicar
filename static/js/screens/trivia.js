@@ -26,6 +26,31 @@ export async function render(root, { isCurrent }) {
   let busy = false;
   let feedback = null;             // última respuesta del servidor
   let closed = false;
+  let resumeView = "question";     // a dónde vuelve "Seguir jugando"
+
+  // Guarda del historial: el botón/gesto "atrás" del teléfono abre la
+  // confirmación en vez de sacar al niño de la sesión.
+  const GUARD = { triviaGuard: true };
+  const armGuard = () => { if (!history.state?.triviaGuard) history.pushState(GUARD, "", location.href); };
+  const onPop = () => {
+    if (closed) return;
+    armGuard();
+    if (view !== "confirm") confirmExit();
+  };
+  window.addEventListener("popstate", onPop);
+  armGuard();
+
+  /** Salida a propósito: quita la guarda y navega sin dejar entradas sobrantes. */
+  function leave(target) {
+    closed = true;
+    window.removeEventListener("popstate", onPop);
+    if (history.state?.triviaGuard) {
+      window.addEventListener("popstate", () => location.replace(target), { once: true });
+      history.back();
+    } else {
+      location.replace(target);
+    }
+  }
 
   total.start();
 
@@ -35,6 +60,7 @@ export async function render(root, { isCurrent }) {
     q = await api.next(s.id);
     if (closed) return;
     qTime = new Stopwatch();
+    if (view === "confirm") return void (resumeView = "question"); // "atrás" durante la carga
     showQuestion();
   }
 
@@ -48,7 +74,7 @@ export async function render(root, { isCurrent }) {
         ${q.options.map((o) => `<button type="button" class="btn" data-v="${o}">${o}</button>`).join("")}
       </div>
       <button type="button" class="link center" id="end" style="margin-top:var(--s3)">Terminar</button>`), { title: "Trivia" });
-    root.querySelectorAll(".answers .btn").forEach((b) => (b.onclick = () => answer(Number(b.dataset.v))));
+    root.querySelectorAll(".answers .btn").forEach((b) => (b.onclick = () => { armGuard(); answer(Number(b.dataset.v)); }));
     root.querySelector("#end").onclick = confirmExit;
     qTime.start(); // el tiempo corre desde que aparecen las opciones
     tick();
@@ -80,6 +106,7 @@ export async function render(root, { isCurrent }) {
     }
     if (closed) return;
     if (feedback.correct) playSuccess();
+    if (view === "confirm") return void (resumeView = "feedback"); // "atrás" durante el envío
     showFeedback();
   }
 
@@ -95,10 +122,10 @@ export async function render(root, { isCurrent }) {
         <p class="muted small" style="margin-top:6px;text-align:right">${f.index} de ${f.n}</p></div>
       <div class="op">${op(q.a, q.b)}<small>&nbsp;</small></div>
       <div role="status">${msg}</div>
-      <div class="grow"></div>
       <button type="button" class="btn primary" id="go">Continuar</button>
+      <div class="grow"></div>
       <button type="button" class="link center" id="end">Terminar</button>`), { title: "Trivia" });
-    root.querySelector("#go").onclick = proceed;
+    root.querySelector("#go").onclick = () => { armGuard(); proceed(); };
     root.querySelector("#end").onclick = confirmExit;
   }
 
@@ -109,8 +136,7 @@ export async function render(root, { isCurrent }) {
       if (feedback.done) {
         total.pause();
         session.summary = await api.complete(s.id, total.ms);
-        closed = true;
-        location.hash = "#resumen";
+        leave("#resumen");
       } else {
         await nextQuestion();
       }
@@ -120,7 +146,8 @@ export async function render(root, { isCurrent }) {
   }
 
   function confirmExit() {
-    const from = view;
+    if (view === "confirm") return;
+    if (view === "question" || view === "feedback") resumeView = view;
     view = "confirm";
     cancelAnimationFrame(raf);
     qTime?.pause();
@@ -128,17 +155,18 @@ export async function render(root, { isCurrent }) {
     screen(root, frame(`
       <div class="grow"></div>
       <h2 class="center">¿Terminar la trivia?</h2>
-      <div class="grow"></div>
       <button type="button" class="btn primary" id="stay">Seguir jugando</button>
-      <button type="button" class="link center" id="leave">Salir</button>`), { title: "Trivia" });
+      <button type="button" class="link center" id="leave" style="margin-top:var(--s3)">Salir</button>
+      <div class="grow"></div>`), { title: "Trivia" });
     root.querySelector("#stay").onclick = () => {
+      armGuard();
       total.start();
-      from === "feedback" ? showFeedback() : showQuestion(); // retoma donde estaba
+      resumeView === "feedback" ? showFeedback() : showQuestion(); // retoma donde estaba
     };
     root.querySelector("#leave").onclick = async () => {
       closed = true;
       await api.discard(s.id).catch(() => {});
-      location.hash = "#inicio";
+      leave("#inicio");
     };
   }
 
@@ -155,8 +183,10 @@ export async function render(root, { isCurrent }) {
   await nextQuestion();
 
   return () => {
+    if (!closed) api.discard(s.id).catch(() => {}); // desmontada sin terminar: no dejar la sesión abierta
     closed = true;
     cancelAnimationFrame(raf);
+    window.removeEventListener("popstate", onPop);
     document.removeEventListener("keydown", onKey);
   };
 }

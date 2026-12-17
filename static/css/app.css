@@ -30,7 +30,7 @@ a { color: inherit; }
 .topbar .icon-btn { display: grid; place-items: center; min-width: var(--tap); min-height: var(--tap); color: var(--ink); border-radius: 12px; }
 .topbar .icon-btn svg { width: 24px; height: 24px; }
 .topbar .spacer { min-width: var(--tap); text-align: right; color: var(--muted); font-size: 13px; }
-.body { padding: var(--s3) var(--s2) var(--s4); display: flex; flex-direction: column; gap: var(--s3); flex: 1; width: 100%; }
+.body { padding: var(--s3) var(--s2) calc(var(--s5) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--s3); flex: 1; width: 100%; }
 .body .grow { flex: 1; }
 .center { text-align: center; }
 
@@ -147,7 +147,7 @@ p { margin: 0; }
 .big { font-size: 54px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 /* ---------- Inicio ---------- */
 .body.home {
-  padding: var(--s5) var(--s3) var(--s4); gap: var(--s2);
+  padding: var(--s5) var(--s3) calc(var(--s4) + env(safe-area-inset-bottom)); gap: var(--s2);
   background:
     radial-gradient(circle at 12% 8%, rgb(255 138 61 / .16) 0 70px, transparent 71px),
     radial-gradient(circle at 92% 30%, rgb(59 130 246 / .12) 0 90px, transparent 91px),
