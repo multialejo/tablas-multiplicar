@@ -23,6 +23,11 @@ class FactInfo:
     errors: int  # errores en los últimos 10
 
 
+def is_new(info: FactInfo) -> bool:
+    """Sin intentos en sesiones completadas (aún sin caja)."""
+    return info.box.next_review is None
+
+
 def group_of(info: FactInfo, today: date) -> str:
     if leitner.is_due(info.box, today) or info.status == RED:
         return REFUERZO
@@ -65,6 +70,11 @@ def next_fact(
     forced = pending_reappearance(history)
     if forced is not None:
         return forced
+
+    if not history:  # al menos un hecho nuevo por sesión: la primera pregunta
+        new = [i for i in infos if is_new(i)]
+        if new:
+            return rng.choice(new).fact
 
     last = history[-1][0] if history else None
     groups: dict[str, list[FactInfo]] = {g: [] for g in GROUP_ORDER}

@@ -82,7 +82,7 @@ def test_never_same_twice():
 
 def test_group_mix_and_fallback():
     fut = Box(3, TODAY + timedelta(days=5))
-    infos = ([info((7, k), RED) for k in range(1, 5)]
+    infos = ([info((7, k), RED, Box(1, TODAY)) for k in range(1, 5)]
              + [info((7, k), YELLOW, fut) for k in range(5, 8)]
              + [info((7, k), GREEN, fut) for k in range(8, 11)])
     grp = {i.fact: selector.group_of(i, TODAY) for i in infos}
@@ -115,6 +115,28 @@ def test_reappearance_not_twice_in_a_row():
     assert selector.pending_reappearance(hist) == (6, 7)
     hist.append(((6, 7), True))
     assert selector.pending_reappearance(hist) == (2, 3)
+
+
+def test_first_question_is_new_when_available():
+    old = Box(1, TODAY - timedelta(days=30))
+    infos = [info((7, k), RED, old, err=10) for k in range(1, 10)] + [info((7, 10))]
+    for seed in range(200):
+        assert selector.next_fact(infos, [], TODAY, random.Random(seed)) == (7, 10)
+
+
+def test_no_new_facts_uses_normal_draw():
+    old = Box(1, TODAY - timedelta(days=1))
+    infos = [info((7, k), RED, old) for k in range(1, 11)]
+    picks = {selector.next_fact(infos, [], TODAY, random.Random(s)) for s in range(50)}
+    assert len(picks) > 1
+
+
+def test_new_fact_forced_only_at_start():
+    old = Box(1, TODAY - timedelta(days=30))
+    infos = [info((7, k), RED, old, err=10) for k in range(1, 10)] + [info((7, 10))]
+    hist = [((7, 1), True)]
+    picks = [selector.next_fact(infos, hist, TODAY, random.Random(s)) for s in range(200)]
+    assert picks.count((7, 10)) < 50
 
 
 # ---------- trivia ----------
