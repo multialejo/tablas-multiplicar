@@ -25,7 +25,7 @@ def changes(before: Mapping[Fact, str], after: Mapping[Fact, str]):
     improved = [
         {"fact": f, "before": before[f], "after": after[f]}
         for f in after
-        if before[f] != GRAY and after[f] != GRAY and RANK[after[f]] > RANK[before[f]]
+        if after[f] not in (GRAY, RED) and RANK[after[f]] > RANK[before[f]]
     ]
     improved.sort(key=lambda x: (RANK[x["after"]], RANK[x["before"]], x["fact"]))
     reinforce = [{"fact": f, "before": before[f], "after": RED} for f in after if after[f] == RED]

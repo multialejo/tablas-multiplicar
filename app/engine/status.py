@@ -3,11 +3,11 @@ from collections.abc import Sequence
 from statistics import median
 
 GRAY, RED, YELLOW, GREEN = "gris", "rojo", "amarillo", "verde"
-# Orden para "subió" / "peor a mejor". Gris no participa en comparaciones de mejora.
+# Orden para "subió" / "peor a mejor". Gris (sin datos) es el punto de partida: salir de gris cuenta como mejora.
 RANK = {RED: 0, YELLOW: 1, GREEN: 2, GRAY: -1}
 
 WINDOW = 10
-MIN_ATTEMPTS = 3
+MIN_ATTEMPTS = 2
 FAST_MS = 3000
 
 

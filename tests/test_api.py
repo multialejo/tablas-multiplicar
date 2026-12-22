@@ -155,7 +155,7 @@ def test_improved_and_recommended(env):
     s, *_ = play(client, right=True, ms=800)
     summ = client.post(f"/api/sessions/{s['id']}/complete", json={"active_ms": 1}).json()
     assert summ["stars"] == 3
-    order = {"rojo": 0, "amarillo": 1, "verde": 2}
+    order = {"gris": -1, "rojo": 0, "amarillo": 1, "verde": 2}
     assert all(order[x["after"]] > order[x["before"]] for x in summ["improved"])
     # ≥ 20 intentos: las recomendadas dejan de ser las fijas
     assert client.get("/api/settings").json()["recommended"] != [2, 3, 6, 7]

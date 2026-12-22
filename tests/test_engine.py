@@ -20,8 +20,9 @@ def test_55_facts_and_eligible():
 
 
 # ---------- semáforo ----------
-def test_status_gray_under_three():
-    assert status.status([(True, 1000)] * 2) == GRAY
+def test_status_gray_under_two():
+    assert status.status([(True, 1000)]) == GRAY
+    assert status.status([(True, 1000)] * 2) == GREEN
 
 
 def test_status_green_requires_no_errors_and_fast_median():
@@ -223,7 +224,8 @@ def test_changes():
     before = {(7, 8): YELLOW, (3, 9): RED, (1, 1): GRAY, (6, 7): RED, (2, 2): GREEN}
     after = {(7, 8): GREEN, (3, 9): YELLOW, (1, 1): GREEN, (6, 7): RED, (2, 2): GREEN}
     improved, reinforce = summary.changes(before, after)
-    assert [x["fact"] for x in improved] == [(3, 9), (7, 8)]
+    # salir de gris también cuenta; gris→rojo va solo en "por reforzar"
+    assert [x["fact"] for x in improved] == [(3, 9), (1, 1), (7, 8)]
     assert [x["fact"] for x in reinforce] == [(6, 7)]
 
 
