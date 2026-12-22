@@ -48,7 +48,7 @@ def test_defaults_and_settings(env):
                                           "questions_per_game": 5}).json()
     assert r["tables_manual"] == [7, 9] and r["questions_per_game"] == 5
     assert r["time_limit_s"] == 20 and r["sound"] is True
-    assert [g["id"] for g in client.get("/api/games").json()][:3] == ["trivia", "vf", "completar"]
+    assert [g["id"] for g in client.get("/api/games").json()] == ["trivia", "vf", "completar", "memoria"]
 
 
 def test_question_shape(env):
@@ -258,3 +258,25 @@ def test_completar_session(env):
             assert res["correct"] and res["index"] == answered
     assert res["done"] and rounds_seen >= 3
     assert client.post(f"{url}/complete", json={"active_ms": 1}).json()["correct"] == s["n"]
+
+
+def test_memoria_session(env):
+    client, *_ = env
+    client.put("/api/settings", json={"tables_mode": "all", "tables_manual": [], "questions_per_game": 13})
+    s = client.post("/api/sessions", json={"game": "memoria"}).json()
+    url = f"/api/sessions/{s['id']}"
+    sizes = []
+    while sum(sizes) < s["n"]:
+        r = client.get(f"{url}/next").json()
+        pairs = [(p["a"], p["b"]) for p in r["pairs"]]
+        sizes.append(len(pairs))
+        assert len({a * b for a, b in pairs}) == len(pairs)  # sin productos repetidos
+        ops = sorted((c["a"], c["b"]) for c in r["cards"] if "a" in c)
+        values = sorted(c["value"] for c in r["cards"] if "value" in c)
+        assert ops == sorted(pairs) and values == sorted(a * b for a, b in pairs)
+        for i, (a, b) in enumerate(pairs):  # la 1.ª pareja de cada tablero, mal emparejada
+            wrong = pairs[(i + 1) % len(pairs)]
+            answer = a * b if i or len(pairs) == 1 else wrong[0] * wrong[1]
+            client.post(f"{url}/attempts", json={"a": a, "b": b, "answer": answer, "time_ms": 1500})
+    assert sizes == [6, 6, 1]  # 13 parejas: 2 tableros llenos y uno de una
+    assert client.post(f"{url}/complete", json={"active_ms": 1}).json()["correct"] == 11

@@ -2,7 +2,7 @@
 
 Motor casero para practicar las tablas del 1 al 10: registra cada intento, calcula el
 dominio de cada hecho (semáforo) y elige la siguiente pregunta con repaso espaciado tipo
-Leitner. Trivia es el primer juego sobre ese motor.
+Leitner. Sobre ese motor hay 4 juegos: Trivia, Verdadero o Falso, Completar la tabla y Relación.
 
 - Especificación: página de Notion "Juegos de multiplicacion".
 - Diseño: `../wireframes` (wireframes y `GUIA-UX-UI.md`; si difieren, gana el wireframe).
@@ -35,10 +35,10 @@ uv run pytest
 
 | Ruta | Qué hay |
 |---|---|
-| `app/engine/` | Lógica pura: hechos, semáforo, cajas Leitner, selección, opciones de Trivia, resumen, racha, recomendadas |
+| `app/engine/` | Lógica pura: hechos, semáforo, cajas Leitner, selección, opciones de Trivia, cartas V/F, rondas de Completar y Relación, resumen, racha, recomendadas |
 | `app/repo.py` | SQLite + reglas que combinan motor y datos (sesiones, intentos, progreso) |
 | `app/api.py` | API REST en `/api` |
-| `static/` | Frontend vanilla (SPA por hash, mismas rutas que los wireframes) |
+| `static/` | Frontend vanilla (SPA por hash, mismas rutas que los wireframes). `js/game.js` es el armazón común de los juegos |
 
 ## Datos
 

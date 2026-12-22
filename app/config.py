@@ -13,4 +13,5 @@ GAMES = [  # solo los disponibles, en el orden del menú
     {"id": "trivia", "name": "Trivia"},
     {"id": "vf", "name": "Verdadero o Falso"},
     {"id": "completar", "name": "Completar la tabla"},
+    {"id": "memoria", "name": "Relación"},
 ]
