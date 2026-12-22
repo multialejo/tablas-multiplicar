@@ -17,11 +17,24 @@ Leitner. Sobre ese motor hay 4 juegos: Trivia, Verdadero o Falso, Completar la t
 
 ```bash
 uv sync
-scripts/run.sh            # http://<IP-del-equipo>:8000 desde cualquier dispositivo de la red de casa
+scripts/run.sh            # http://<IP-del-equipo>:17865 desde cualquier dispositivo de la red de casa
 ```
 
-Variables: `PORT` (por defecto 8000) y `MULTIPLICAR_DB` (por defecto `data/multiplicar.db`).
-Si el móvil no llega, abre el puerto 8000 en el cortafuegos del equipo.
+Variables: `PORT` (por defecto 17865) y `MULTIPLICAR_DB` (por defecto `data/multiplicar.db`).
+Si el móvil no llega, abre el puerto 17865 en el cortafuegos del equipo.
+
+### Abrir desde el menú de apps
+
+```bash
+scripts/install-launcher.sh           # una vez por cuenta; añade "Tablas de multiplicar" al menú
+```
+
+Funciona en cualquier escritorio Linux que siga el estándar freedesktop (GNOME, KDE, Hyprland…).
+Al abrirlo, `scripts/launch.sh` arranca el servidor si no está corriendo (log en `data/server.log`)
+y abre el juego en una ventana propia si hay un navegador tipo Chromium; si no, en el navegador
+por defecto. El servidor sigue activo al cerrar la ventana (así los móviles siguen pudiendo
+entrar); para pararlo: `pkill -f "uvicorn app.main"`. Quitar el lanzador:
+`scripts/install-launcher.sh --remove`. Si mueves la carpeta del proyecto, vuelve a instalarlo.
 
 ## Configuración
 
