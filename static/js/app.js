@@ -7,6 +7,7 @@ import * as practica from "./screens/practica.js";
 import * as configuracion from "./screens/configuracion.js";
 import * as trivia from "./screens/trivia.js";
 import * as vf from "./screens/vf.js";
+import * as completar from "./screens/completar.js";
 import * as resumen from "./screens/resumen.js";
 import * as progreso from "./screens/progreso.js";
 
@@ -16,6 +17,7 @@ const routes = {
   "seleccion-elegir": configuracion,
   trivia,
   vf,
+  completar,
   resumen,
   progreso,
 };

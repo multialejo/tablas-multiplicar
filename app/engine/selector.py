@@ -77,19 +77,23 @@ def next_fact(
             return rng.choice(new).fact
 
     last = history[-1][0] if history else None
+    fact = draw([i for i in infos if i.fact != last], today, rng)
+    # Solo queda el último hecho (no debería ocurrir: cada tabla aporta 10 hechos).
+    return fact if fact is not None else infos[0].fact
+
+
+def draw(infos: Sequence[FactInfo], today: date, rng: random.Random) -> Fact | None:
+    """Sorteo por grupos (refuerzo 60 % / en proceso 30 % / dominados 10 %) y peso dentro del grupo."""
     groups: dict[str, list[FactInfo]] = {g: [] for g in GROUP_ORDER}
     for info in infos:
-        if info.fact != last:
-            groups[group_of(info, today)].append(info)
-
+        groups[group_of(info, today)].append(info)
     drawn = rng.choices(GROUP_ORDER, weights=[GROUP_PROB[g] for g in GROUP_ORDER])[0]
     start = GROUP_ORDER.index(drawn)
     for k in range(len(GROUP_ORDER)):
         members = groups[GROUP_ORDER[(start + k) % len(GROUP_ORDER)]]
         if members:
             return rng.choices(members, weights=[weight(m, today) for m in members])[0].fact
-    # Solo queda el último hecho (no debería ocurrir: cada tabla aporta 10 hechos).
-    return infos[0].fact
+    return None
 
 
 def shown_order(fact: Fact, rng: random.Random) -> tuple[int, int]:

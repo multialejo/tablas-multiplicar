@@ -48,7 +48,7 @@ def test_defaults_and_settings(env):
                                           "questions_per_game": 5}).json()
     assert r["tables_manual"] == [7, 9] and r["questions_per_game"] == 5
     assert r["time_limit_s"] == 20 and r["sound"] is True
-    assert [g["id"] for g in client.get("/api/games").json()][:2] == ["trivia", "vf"]
+    assert [g["id"] for g in client.get("/api/games").json()][:3] == ["trivia", "vf", "completar"]
 
 
 def test_question_shape(env):
@@ -238,3 +238,23 @@ def test_vf_requires_claim_and_binary_verdict(env):
     base = {"a": q["a"], "b": q["b"], "time_ms": 900}
     assert client.post(url, json={**base, "answer": 1}).status_code == 409
     assert client.post(url, json={**base, "answer": 7, "claim": q["claim"]}).status_code == 409
+
+
+def test_completar_session(env):
+    client, *_ = env
+    s = client.post("/api/sessions", json={"game": "completar"}).json()
+    url = f"/api/sessions/{s['id']}"
+    answered, rounds_seen = 0, 0
+    while answered < s["n"]:
+        r = client.get(f"{url}/next").json()
+        assert set(r) == {"table", "holes", "index", "n"} and r["index"] == answered + 1
+        assert r["table"] in s["tables"] and 1 <= len(r["holes"]) <= 4
+        assert answered + len(r["holes"]) <= s["n"]
+        rounds_seen += 1
+        for h in r["holes"]:
+            res = client.post(f"{url}/attempts", json={"a": r["table"], "b": h, "answer": r["table"] * h,
+                                                       "time_ms": 1500}).json()
+            answered += 1
+            assert res["correct"] and res["index"] == answered
+    assert res["done"] and rounds_seen >= 3
+    assert client.post(f"{url}/complete", json={"active_ms": 1}).json()["correct"] == s["n"]

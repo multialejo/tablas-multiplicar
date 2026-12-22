@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 from . import config
 from .clock import Clock
-from .engine import history, leitner, recommend, selector, summary, trivia, vf
+from .engine import history, leitner, recommend, rounds, selector, summary, trivia, vf
 from .engine.facts import ALL_FACTS, TABLES, Fact, eligible, normalize
 from .engine.leitner import Box
 from .engine.status import GRAY, errors, status
@@ -147,18 +147,32 @@ class Store:
             for f in eligible(json.loads(s["tables"]))
         ]
         hist = [((r["fact_a"], r["fact_b"]), bool(r["correct"])) for r in done]
-        payload = getattr(self, f"_next_{s['game']}")(infos, hist, s["n_questions"] - len(done))
+        payload = getattr(self, f"_next_{s['game']}")(s, infos, hist, s["n_questions"] - len(done))
         return {**payload, "index": len(done) + 1, "n": s["n_questions"]}
 
-    def _next_trivia(self, infos, hist, remaining: int) -> dict:
+    def _next_trivia(self, s, infos, hist, remaining: int) -> dict:
         fact = selector.next_fact(infos, hist, self.clock.today(), self.rng)
         a, b = selector.shown_order(fact, self.rng)
         return {"a": a, "b": b, "options": trivia.options(a, b, self.rng)}
 
-    def _next_vf(self, infos, hist, remaining: int) -> dict:
+    def _next_vf(self, s, infos, hist, remaining: int) -> dict:
         fact = selector.next_fact(infos, hist, self.clock.today(), self.rng)
         a, b = selector.shown_order(fact, self.rng)
         return {"a": a, "b": b, "claim": vf.claim(a, b, self.rng)}
+
+    def _next_completar(self, s, infos, hist, remaining: int) -> dict:
+        """Ronda de Completar la tabla: cada hueco es una pregunta (a = tabla, b = hueco)."""
+        table, holes = rounds.table_round(infos, hist, json.loads(s["tables"]), remaining,
+                                          self.clock.today(), self.rng)
+        return {"table": table, "holes": holes}
+
+    def _next_memoria(self, s, infos, hist, remaining: int) -> dict:
+        """Tablero de Relación: parejas en el orden del motor y 12 cartas boca arriba mezcladas."""
+        facts = rounds.board_round(infos, hist, remaining, self.clock.today(), self.rng)
+        pairs = [selector.shown_order(f, self.rng) for f in facts]
+        cards = [{"a": a, "b": b} for a, b in pairs] + [{"value": a * b} for a, b in pairs]
+        self.rng.shuffle(cards)
+        return {"pairs": [{"a": a, "b": b} for a, b in pairs], "cards": cards}
 
     def add_attempt(self, sid: int, a: int, b: int, answer: int | None, time_ms: int,
                     claim: int | None = None) -> dict:

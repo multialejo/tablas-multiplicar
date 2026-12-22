@@ -2,7 +2,7 @@ import random
 from collections import Counter
 from datetime import date, timedelta
 
-from app.engine import facts, history, leitner, recommend, selector, status, summary, trivia, vf
+from app.engine import facts, history, leitner, recommend, rounds, selector, status, summary, trivia, vf
 from app.engine.leitner import Box
 from app.engine.selector import FactInfo
 from app.engine.status import GRAY, GREEN, RED, YELLOW
@@ -137,6 +137,41 @@ def test_new_fact_forced_only_at_start():
     hist = [((7, 1), True)]
     picks = [selector.next_fact(infos, hist, TODAY, random.Random(s)) for s in range(200)]
     assert picks.count((7, 10)) < 50
+
+
+# ---------- rondas (Completar, Relación) ----------
+def test_table_round_shape():
+    tables = [2, 3, 6, 7]
+    infos = [info(f) for f in facts.eligible(tables)]
+    for seed in range(200):
+        table, holes = rounds.table_round(infos, [], tables, 12, TODAY, random.Random(seed))
+        assert table in tables
+        assert len(holes) in (3, 4) and holes == sorted(holes) and len(set(holes)) == len(holes)
+        assert all(1 <= h <= 10 for h in holes)
+    _, holes = rounds.table_round(infos, [], tables, 2, TODAY, random.Random(0))
+    assert len(holes) == 2  # no pasa de las preguntas que quedan
+
+
+def test_table_round_starts_with_reappearance():
+    infos = [info(f) for f in facts.eligible([2, 3, 6, 7])]
+    hist = [((6, 7), False), ((2, 3), True), ((3, 3), True)]
+    for seed in range(50):
+        table, holes = rounds.table_round(infos, hist, [2, 3, 6, 7], 9, TODAY, random.Random(seed))
+        assert table in (6, 7) and (13 - table) in holes  # el 6 × 7 fallado va en esta ronda
+
+
+def test_board_round_distinct_products():
+    infos = [info(f) for f in facts.ALL_FACTS]
+    for seed in range(300):
+        board = rounds.board_round(infos, [], 12, TODAY, random.Random(seed))
+        assert len(board) == 6 and len(set(board)) == 6
+        assert len({a * b for a, b in board}) == 6
+    assert len(rounds.board_round(infos, [], 4, TODAY, random.Random(1))) == 4
+
+
+def test_board_round_small_pool():
+    infos = [info(f) for f in facts.eligible([1])]  # 1×1 … 1×10: productos distintos
+    assert len(rounds.board_round(infos, [], 30, TODAY, random.Random(2))) == 6
 
 
 # ---------- trivia ----------

@@ -12,4 +12,5 @@ QUESTIONS_MIN, QUESTIONS_MAX, QUESTIONS_DEFAULT = 5, 30, 12
 GAMES = [  # solo los disponibles, en el orden del menú
     {"id": "trivia", "name": "Trivia"},
     {"id": "vf", "name": "Verdadero o Falso"},
+    {"id": "completar", "name": "Completar la tabla"},
 ]
