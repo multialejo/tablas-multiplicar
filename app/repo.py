@@ -135,22 +135,25 @@ class Store:
         return self.conn.execute("SELECT * FROM attempts WHERE session_id = ? ORDER BY id", (sid,)).fetchall()
 
     def next_question(self, sid: int) -> dict:
+        """Siguiente pregunta (o ronda de preguntas, en los juegos con tablero) según el juego."""
         s = self._active(sid)
         done = self.session_attempts(sid)
         if len(done) >= s["n_questions"]:
             raise Conflict("La sesión ya tiene todas sus preguntas")
         recent, _ = self._completed_recent()
         boxes = self.boxes()
-        today = self.clock.today()
         infos = [
             selector.FactInfo(f, status(recent.get(f, [])), boxes.get(f, Box()), errors(recent.get(f, [])))
             for f in eligible(json.loads(s["tables"]))
         ]
         hist = [((r["fact_a"], r["fact_b"]), bool(r["correct"])) for r in done]
-        fact = selector.next_fact(infos, hist, today, self.rng)
+        payload = getattr(self, f"_next_{s['game']}")(infos, hist, s["n_questions"] - len(done))
+        return {**payload, "index": len(done) + 1, "n": s["n_questions"]}
+
+    def _next_trivia(self, infos, hist, remaining: int) -> dict:
+        fact = selector.next_fact(infos, hist, self.clock.today(), self.rng)
         a, b = selector.shown_order(fact, self.rng)
-        return {"a": a, "b": b, "options": trivia.options(a, b, self.rng),
-                "index": len(done) + 1, "n": s["n_questions"]}
+        return {"a": a, "b": b, "options": trivia.options(a, b, self.rng)}
 
     def add_attempt(self, sid: int, a: int, b: int, answer: int | None, time_ms: int) -> dict:
         s = self._active(sid)
