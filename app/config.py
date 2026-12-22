@@ -9,4 +9,7 @@ TIME_LIMITS_S = (10, 20)  # y None = sin límite
 TIME_LIMIT_DEFAULT_S = 20
 MAX_ANSWER_MS = 60_000  # tope del tiempo registrado sin límite (para que la media no se dispare)
 QUESTIONS_MIN, QUESTIONS_MAX, QUESTIONS_DEFAULT = 5, 30, 12
-GAMES = [{"id": "trivia", "name": "Trivia"}]  # solo los disponibles
+GAMES = [  # solo los disponibles, en el orden del menú
+    {"id": "trivia", "name": "Trivia"},
+    {"id": "vf", "name": "Verdadero o Falso"},
+]

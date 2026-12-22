@@ -42,7 +42,8 @@ class SessionIn(BaseModel):
 class AttemptIn(BaseModel):
     a: int = Field(ge=1, le=10)
     b: int = Field(ge=1, le=10)
-    answer: int | None  # None = tiempo agotado
+    answer: int | None  # None = tiempo agotado; en V/F, 1 = Verdadero y 0 = Falso
+    claim: int | None = None  # V/F: producto que mostraba la carta
     time_ms: int = Field(ge=0)
 
 
@@ -87,7 +88,7 @@ def next_question(sid: int, store: Store = Depends(get_store)):
 
 @router.post("/sessions/{sid}/attempts")
 def attempt(sid: int, body: AttemptIn, store: Store = Depends(get_store)):
-    return guard(store.add_attempt, sid, body.a, body.b, body.answer, body.time_ms)
+    return guard(store.add_attempt, sid, body.a, body.b, body.answer, body.time_ms, body.claim)
 
 
 @router.post("/sessions/{sid}/complete")

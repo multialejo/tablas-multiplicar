@@ -131,6 +131,19 @@ p { margin: 0; }
 .pad .btn { min-height: 56px; font-size: 22px; }
 .slot { display: inline-block; min-width: 64px; padding: 2px 10px; border-bottom: 3px solid var(--ink); text-align: center; }
 
+/* Carta de Verdadero o Falso */
+.eq-card { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; padding: var(--s3) var(--s2); background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; font-family: var(--font-play); font-size: 56px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; line-height: 1.1; }
+.eq-card small { display: block; margin-top: var(--s1); font-family: system-ui, sans-serif; font-size: 14px; font-weight: 400; color: var(--muted); }
+.eq-card.off { border-color: var(--line); color: var(--muted); }
+.eq-card.off s { text-decoration-thickness: 3px; }
+.answers.two .btn { flex-direction: column; gap: 4px; min-width: 0; padding: 0 var(--s1); border-width: 2px; border-radius: 18px; color: #fff; transition: transform .08s ease, box-shadow .08s ease; }
+.answers.two .btn span { font-size: 19px; font-weight: 800; line-height: 1; } /* 19 px bold = texto grande: pasa 3:1 sobre verde y naranja */
+.answers.two .btn svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.answers.two .vf-yes { background: var(--play); border-color: var(--play-dark); box-shadow: 0 5px 0 var(--play-dark); }
+.answers.two .vf-no { background: var(--fire); border-color: var(--fire-dark); box-shadow: 0 5px 0 var(--fire-dark); }
+.answers.two .vf-yes:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--play-dark); }
+.answers.two .vf-no:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--fire-dark); }
+
 /* Tabla a completar */
 .tbl { display: grid; gap: 6px; }
 .tbl .cell { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 var(--s2); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; font-size: 20px; font-variant-numeric: tabular-nums; }

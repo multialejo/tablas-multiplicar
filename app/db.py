@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS attempts (
   fact_b     INTEGER NOT NULL,
   shown_a    INTEGER NOT NULL,
   shown_b    INTEGER NOT NULL,
-  answer     INTEGER,             -- NULL = tiempo agotado
+  answer     INTEGER,             -- NULL = tiempo agotado; en V/F, 1 = Verdadero y 0 = Falso
+  claim      INTEGER,             -- V/F: producto que mostraba la carta
   correct    INTEGER NOT NULL,
   time_ms    INTEGER NOT NULL
 );
@@ -65,6 +66,7 @@ MIGRATIONS = [
     ("settings", "time_limit_s", "INTEGER DEFAULT 20 CHECK (time_limit_s IN (10, 20))"),
     ("settings", "sound", "INTEGER NOT NULL DEFAULT 1"),
     ("sessions", "time_limit_s", "INTEGER DEFAULT 10"),  # las sesiones antiguas eran de 10 s
+    ("attempts", "claim", "INTEGER"),
 ]
 
 

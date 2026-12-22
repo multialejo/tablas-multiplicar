@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 from . import config
 from .clock import Clock
-from .engine import history, leitner, recommend, selector, summary, trivia
+from .engine import history, leitner, recommend, selector, summary, trivia, vf
 from .engine.facts import ALL_FACTS, TABLES, Fact, eligible, normalize
 from .engine.leitner import Box
 from .engine.status import GRAY, errors, status
@@ -155,7 +155,13 @@ class Store:
         a, b = selector.shown_order(fact, self.rng)
         return {"a": a, "b": b, "options": trivia.options(a, b, self.rng)}
 
-    def add_attempt(self, sid: int, a: int, b: int, answer: int | None, time_ms: int) -> dict:
+    def _next_vf(self, infos, hist, remaining: int) -> dict:
+        fact = selector.next_fact(infos, hist, self.clock.today(), self.rng)
+        a, b = selector.shown_order(fact, self.rng)
+        return {"a": a, "b": b, "claim": vf.claim(a, b, self.rng)}
+
+    def add_attempt(self, sid: int, a: int, b: int, answer: int | None, time_ms: int,
+                    claim: int | None = None) -> dict:
         s = self._active(sid)
         done = self.session_attempts(sid)
         n = s["n_questions"]
@@ -171,12 +177,19 @@ class Store:
                 raise Conflict("Sin límite de tiempo no hay fallo por tiempo")
             time_ms = limit_ms
         time_ms = max(0, min(int(time_ms), limit_ms))
-        correct = answer == a * b
+        if s["game"] == "vf":  # answer: 1 = Verdadero, 0 = Falso
+            if claim is None or answer not in (None, 0, 1):
+                raise Conflict("V/F necesita la carta (claim) y un veredicto 0/1")
+            correct = answer is not None and vf.is_correct(a, b, claim, bool(answer))
+        else:
+            claim = None
+            correct = answer == a * b
         self.conn.execute(
             """INSERT INTO attempts (session_id, player_id, game, created_at, fact_a, fact_b,
-                                     shown_a, shown_b, answer, correct, time_ms)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (sid, P, s["game"], self.clock.now().isoformat(), fact[0], fact[1], a, b, answer, int(correct), time_ms),
+                                     shown_a, shown_b, answer, claim, correct, time_ms)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (sid, P, s["game"], self.clock.now().isoformat(), fact[0], fact[1], a, b, answer, claim,
+             int(correct), time_ms),
         )
         self.conn.commit()
         return {"correct": correct, "expected": a * b, "index": len(done) + 1, "n": n,

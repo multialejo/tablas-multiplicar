@@ -2,7 +2,7 @@ import random
 from collections import Counter
 from datetime import date, timedelta
 
-from app.engine import facts, history, leitner, recommend, selector, status, summary, trivia
+from app.engine import facts, history, leitner, recommend, selector, status, summary, trivia, vf
 from app.engine.leitner import Box
 from app.engine.selector import FactInfo
 from app.engine.status import GRAY, GREEN, RED, YELLOW
@@ -155,6 +155,22 @@ def test_trivia_fill_for_1x1():
 
 
 # ---------- resumen ----------
+def test_vf_claims_half_true_and_false_ones_are_neighbors():
+    rng = random.Random(3)
+    claims = [(a, b, vf.claim(a, b, rng)) for _ in range(40) for a, b in facts.ALL_FACTS]
+    true = sum(c == a * b for a, b, c in claims)
+    assert 0.45 < true / len(claims) < 0.55
+    for a, b, c in claims:
+        assert 1 <= c <= 100
+        if c != a * b:  # distractor de Trivia
+            assert c in trivia.options(a, b, random.Random(0)) or abs(c - a * b) in (1, 2, 10, a, b)
+
+
+def test_vf_is_correct():
+    assert vf.is_correct(9, 6, 54, True) and not vf.is_correct(9, 6, 54, False)
+    assert vf.is_correct(7, 3, 24, False) and not vf.is_correct(7, 3, 24, True)
+
+
 def test_stars():
     assert summary.stars(10, 12) == 2
     assert summary.stars(11, 12) == 3

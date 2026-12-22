@@ -48,7 +48,7 @@ def test_defaults_and_settings(env):
                                           "questions_per_game": 5}).json()
     assert r["tables_manual"] == [7, 9] and r["questions_per_game"] == 5
     assert r["time_limit_s"] == 20 and r["sound"] is True
-    assert client.get("/api/games").json() == [{"id": "trivia", "name": "Trivia"}]
+    assert [g["id"] for g in client.get("/api/games").json()][:2] == ["trivia", "vf"]
 
 
 def test_question_shape(env):
@@ -205,3 +205,36 @@ def test_migration_adds_new_columns(tmp_path):
     st = conn.execute("SELECT questions_per_game, time_limit_s, sound FROM settings").fetchone()
     assert tuple(st) == (7, 20, 1)
     assert conn.execute("SELECT time_limit_s FROM sessions").fetchone()[0] == 10
+
+
+def test_vf_session(env):
+    client, _, path = env
+    s = client.post("/api/sessions", json={"game": "vf"}).json()
+    url = f"/api/sessions/{s['id']}"
+    seen_true = seen_false = 0
+    for i in range(s["n"]):
+        q = client.get(f"{url}/next").json()
+        assert set(q) == {"a", "b", "claim", "index", "n"}
+        truth = q["claim"] == q["a"] * q["b"]
+        seen_true += truth; seen_false += not truth
+        verdict = None if i == 0 else int(truth if i % 2 else not truth)  # 1.ª por tiempo, luego alterna
+        r = client.post(f"{url}/attempts", json={"a": q["a"], "b": q["b"], "answer": verdict,
+                                                 "claim": q["claim"], "time_ms": 1200}).json()
+        assert r["correct"] is (verdict is not None and i % 2 == 1)
+        assert r["expected"] == q["a"] * q["b"]
+    assert seen_true and seen_false
+    summ = client.post(f"{url}/complete", json={"active_ms": 1}).json()
+    assert summ["correct"] == s["n"] // 2
+    conn = db.connect(path)
+    row = conn.execute("SELECT game, answer, claim FROM attempts ORDER BY id DESC LIMIT 1").fetchone()
+    assert row["game"] == "vf" and row["answer"] in (0, 1) and row["claim"] is not None
+
+
+def test_vf_requires_claim_and_binary_verdict(env):
+    client, *_ = env
+    s = client.post("/api/sessions", json={"game": "vf"}).json()
+    q = client.get(f"/api/sessions/{s['id']}/next").json()
+    url = f"/api/sessions/{s['id']}/attempts"
+    base = {"a": q["a"], "b": q["b"], "time_ms": 900}
+    assert client.post(url, json={**base, "answer": 1}).status_code == 409
+    assert client.post(url, json={**base, "answer": 7, "claim": q["claim"]}).status_code == 409
