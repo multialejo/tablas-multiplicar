@@ -8,6 +8,10 @@ Leitner. Sobre ese motor hay 4 juegos: Trivia, Verdadero o Falso, Completar la t
 - Diseño: `../wireframes` (wireframes y `GUIA-UX-UI.md`; si difieren, gana el wireframe).
   Excepción acordada: en el feedback de los juegos, "Continuar" va justo debajo del mensaje
   (lejos del borde inferior, por el botón atrás de Android) y "Salir" queda abajo.
+  Ajustes tras la prueba con el niño (también difieren del wireframe): iconos de juegos de 88 px,
+  Resumen con "Reintentar" (mismo juego) y "Volver a inicio" en vez de "Otra sesión" y "Salir",
+  cartas de Relación más grandes con la elegida resaltada en azul, y la tabla de Completar más
+  alta que el pad.
 
 ## Arrancar
 

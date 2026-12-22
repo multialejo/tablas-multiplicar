@@ -152,6 +152,7 @@ export async function runGame(root, { isCurrent }, game) {
       if (result.done) {
         total.pause();
         session.summary = await api.complete(s.id, total.ms);
+        session.game = game.id; // "Reintentar" en el Resumen vuelve a este juego
         leave("#resumen");
       } else {
         await nextQuestion();

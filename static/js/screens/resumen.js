@@ -1,7 +1,7 @@
 // 5 · Resumen de sesión
 import { playEnd } from "../sound.js";
 import { session } from "../state.js";
-import { STATUS, fmtDuration, fmtSeconds, op, screen, topbar } from "../ui.js";
+import { STATUS, fmtDuration, fmtSeconds, icon, op, screen, topbar } from "../ui.js";
 
 const dot = (st) => `<i class="k dot ${STATUS[st].cls}"></i>`;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -35,8 +35,10 @@ export function render(root) {
       ${lists
         ? `<div class="card scroll" tabindex="0" role="region" aria-label="Hechos de la sesión">${lists}</div>`
         : `<p class="muted center small">El mapa de progreso se actualiza con cada sesión completada.</p><div class="grow"></div>`}
-      <a class="btn primary" href="#seleccion">Otra sesión</a>
-      <a class="link center" href="#inicio">Salir</a>
+      <div class="actions-row">
+        <a class="btn primary act" href="#${session.game || "seleccion"}">${icon("ico-retry")}Reintentar</a>
+        <a class="btn nav act" href="#inicio">${icon("ico-home")}Volver a inicio</a>
+      </div>
     </div>`, { cls: "fixed resumen", title: "Sesión terminada" });
   // Solo al llegar desde la sesión, no al volver a esta pantalla
   if (!s.played) { s.played = true; playEnd(); }
