@@ -4,8 +4,6 @@ import { playSuccess } from "../sound.js";
 import { op, screen, topbar } from "../ui.js";
 import { session } from "../state.js";
 
-const LIMIT_MS = 10_000;
-
 /** Cronómetro que se puede pausar (el tiempo en pausa no suma). */
 class Stopwatch {
   constructor() { this.acc = 0; this.since = null; }
@@ -17,6 +15,7 @@ class Stopwatch {
 export async function render(root, { isCurrent }) {
   const s = await api.startSession("trivia");
   if (!isCurrent()) return;
+  const LIMIT_MS = s.time_limit_ms; // null = sin límite: sin barra ni fallo por tiempo
 
   const total = new Stopwatch();   // duración de la sesión sin pausas
   let q = null;                    // pregunta actual
@@ -54,7 +53,7 @@ export async function render(root, { isCurrent }) {
 
   total.start();
 
-  const frame = (body) => `${topbar("Trivia")}<div class="body">${body}</div>`;
+  const frame = (body, cls = "") => `${topbar("Trivia")}<div class="body ${cls}">${body}</div>`;
 
   async function nextQuestion() {
     q = await api.next(s.id);
@@ -67,13 +66,13 @@ export async function render(root, { isCurrent }) {
   function showQuestion() {
     view = "question";
     screen(root, frame(`
-      <div class="timer" role="timer" aria-label="Tiempo restante"><div class="progress"><i></i></div></div>
+      ${LIMIT_MS ? '<div class="timer" role="timer" aria-label="Tiempo restante"><div class="progress"><i></i></div></div>' : ""}
       <div class="op" aria-live="polite">${op(q.a, q.b)}<small>¿Cuánto es?</small></div>
       <div class="grow"></div>
       <div class="answers">
         ${q.options.map((o) => `<button type="button" class="btn" data-v="${o}">${o}</button>`).join("")}
       </div>
-      <button type="button" class="link center" id="end" style="margin-top:var(--s3)">Terminar</button>`), { title: "Trivia" });
+      <button type="button" class="link center" id="end" style="margin-top:var(--s3)">Salir</button>`), { title: "Trivia" });
     root.querySelectorAll(".answers .btn").forEach((b) => (b.onclick = () => { armGuard(); answer(Number(b.dataset.v)); }));
     root.querySelector("#end").onclick = confirmExit;
     qTime.start(); // el tiempo corre desde que aparecen las opciones
@@ -82,6 +81,7 @@ export async function render(root, { isCurrent }) {
 
   function tick() {
     cancelAnimationFrame(raf);
+    if (!LIMIT_MS) return;
     const bar = root.querySelector(".timer i");
     const step = () => {
       if (view !== "question" || closed) return;
@@ -124,7 +124,7 @@ export async function render(root, { isCurrent }) {
       <div role="status">${msg}</div>
       <button type="button" class="btn primary" id="go">Continuar</button>
       <div class="grow"></div>
-      <button type="button" class="link center" id="end">Terminar</button>`), { title: "Trivia" });
+      <button type="button" class="link center" id="end">Salir</button>`), { title: "Trivia" });
     root.querySelector("#go").onclick = () => { armGuard(); proceed(); };
     root.querySelector("#end").onclick = confirmExit;
   }
@@ -154,10 +154,10 @@ export async function render(root, { isCurrent }) {
     total.pause();
     screen(root, frame(`
       <div class="grow"></div>
-      <h2 class="center">¿Terminar la trivia?</h2>
+      <h2 class="center">¿Salir de la trivia?</h2>
       <button type="button" class="btn primary" id="stay">Seguir jugando</button>
       <button type="button" class="link center" id="leave" style="margin-top:var(--s3)">Salir</button>
-      <div class="grow"></div>`), { title: "Trivia" });
+      <div class="grow"></div>`, "confirm"), { title: "Trivia" });
     root.querySelector("#stay").onclick = () => {
       armGuard();
       total.start();

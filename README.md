@@ -5,7 +5,9 @@ dominio de cada hecho (semáforo) y elige la siguiente pregunta con repaso espac
 Leitner. Trivia es el primer juego sobre ese motor.
 
 - Especificación: página de Notion "Juegos de multiplicacion".
-- Diseño: `~/Desktop/wireframes-multiplicar` (wireframes y `GUIA-UX-UI.md`; si difieren, gana el wireframe).
+- Diseño: `../wireframes` (wireframes y `GUIA-UX-UI.md`; si difieren, gana el wireframe).
+  Excepción acordada: en el feedback de los juegos, "Continuar" va justo debajo del mensaje
+  (lejos del borde inferior, por el botón atrás de Android) y "Salir" queda abajo.
 
 ## Arrancar
 
@@ -16,6 +18,12 @@ scripts/run.sh            # http://<IP-del-equipo>:8000 desde cualquier disposit
 
 Variables: `PORT` (por defecto 8000) y `MULTIPLICAR_DB` (por defecto `data/multiplicar.db`).
 Si el móvil no llega, abre el puerto 8000 en el cortafuegos del equipo.
+
+## Configuración
+
+Global para todos los juegos (pantalla Configuración): tablas (Recomendadas · Todas · Elegir),
+preguntas por partida (5–30), tiempo por pregunta (Sin límite · 20 s · 10 s; cada sesión guarda
+el suyo) y sonido. Las columnas nuevas se añaden solas a una base antigua al arrancar (`db.migrate`).
 
 ## Pruebas
 

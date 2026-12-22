@@ -1,5 +1,7 @@
 // Router por hash: mismas rutas que los wireframes.
 import { errorBox, loading } from "./ui.js";
+import { api } from "./api.js";
+import { prefs } from "./state.js";
 import * as inicio from "./screens/inicio.js";
 import * as practica from "./screens/practica.js";
 import * as configuracion from "./screens/configuracion.js";
@@ -36,6 +38,9 @@ async function render() {
     if (id === renderId) errorBox(root);
   }
 }
+
+// Preferencias globales (sonido): sin bloquear el arranque.
+api.settings().then((st) => (prefs.sound = st.sound)).catch(() => {});
 
 window.addEventListener("hashchange", render);
 render();

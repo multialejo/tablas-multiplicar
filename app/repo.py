@@ -38,14 +38,18 @@ class Store:
             "tables_mode": row["tables_mode"],
             "tables_manual": json.loads(row["tables_manual"]),
             "questions_per_game": row["questions_per_game"],
+            "time_limit_s": row["time_limit_s"],
+            "sound": bool(row["sound"]),
             "recommended": self.recommended(),
         }
 
-    def save_settings(self, mode: str, manual: list[int], questions: int) -> dict:
+    def save_settings(self, mode: str, manual: list[int], questions: int,
+                      time_limit_s: int | None, sound: bool) -> dict:
         self.settings()  # asegura la fila
         self.conn.execute(
-            "UPDATE settings SET tables_mode = ?, tables_manual = ?, questions_per_game = ? WHERE player_id = ?",
-            (mode, json.dumps(sorted(set(manual))), questions, P),
+            """UPDATE settings SET tables_mode = ?, tables_manual = ?, questions_per_game = ?,
+                                   time_limit_s = ?, sound = ? WHERE player_id = ?""",
+            (mode, json.dumps(sorted(set(manual))), questions, time_limit_s, int(sound), P),
         )
         self.conn.commit()
         return self.settings()
@@ -104,14 +108,16 @@ class Store:
     # ---------- sesiones ----------
     def create_session(self, game: str) -> dict:
         tables = self.current_tables()
-        n = self.settings()["questions_per_game"]
+        st = self.settings()
+        n, limit = st["questions_per_game"], st["time_limit_s"]
         cur = self.conn.execute(
-            """INSERT INTO sessions (player_id, game, status, tables, n_questions, started_at)
-               VALUES (?, ?, 'active', ?, ?, ?)""",
-            (P, game, json.dumps(tables), n, self.clock.now().isoformat()),
+            """INSERT INTO sessions (player_id, game, status, tables, n_questions, time_limit_s, started_at)
+               VALUES (?, ?, 'active', ?, ?, ?, ?)""",
+            (P, game, json.dumps(tables), n, limit, self.clock.now().isoformat()),
         )
         self.conn.commit()
-        return {"id": cur.lastrowid, "game": game, "tables": tables, "n": n}
+        return {"id": cur.lastrowid, "game": game, "tables": tables, "n": n,
+                "time_limit_ms": None if limit is None else limit * 1000}
 
     def session(self, sid: int) -> sqlite3.Row:
         row = self.conn.execute("SELECT * FROM sessions WHERE id = ? AND player_id = ?", (sid, P)).fetchone()
@@ -156,9 +162,12 @@ class Store:
         tables = set(json.loads(s["tables"]))
         if not (fact[0] in tables or fact[1] in tables) or not (1 <= a <= 10 and 1 <= b <= 10):
             raise Conflict("El hecho no pertenece a las tablas de la sesión")
+        limit_ms = config.MAX_ANSWER_MS if s["time_limit_s"] is None else s["time_limit_s"] * 1000
         if answer is None:
-            time_ms = config.TIMEOUT_MS
-        time_ms = max(0, min(int(time_ms), config.TIMEOUT_MS))
+            if s["time_limit_s"] is None:
+                raise Conflict("Sin límite de tiempo no hay fallo por tiempo")
+            time_ms = limit_ms
+        time_ms = max(0, min(int(time_ms), limit_ms))
         correct = answer == a * b
         self.conn.execute(
             """INSERT INTO attempts (session_id, player_id, game, created_at, fact_a, fact_b,

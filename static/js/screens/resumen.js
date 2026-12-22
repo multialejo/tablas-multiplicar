@@ -1,4 +1,5 @@
 // 5 · Resumen de sesión
+import { playEnd } from "../sound.js";
 import { session } from "../state.js";
 import { STATUS, fmtDuration, fmtSeconds, op, screen, topbar } from "../ui.js";
 
@@ -23,10 +24,9 @@ export function render(root) {
     s.reinforce.length ? `<h3>Por reforzar</h3>${s.reinforce.map((x) => row(x, false)).join("")}` : "",
   ].join("");
   screen(root, `
-    ${topbar("Resumen")}
+    ${topbar("Sesión terminada")}
     <div class="body">
-      <div class="center"><h2>Sesión terminada</h2>
-        <p class="muted" style="margin-top:4px" role="img" aria-label="${s.stars} de 3 estrellas">${stars.split("").join(" ")}</p></div>
+      <p class="stars" role="img" aria-label="${s.stars} de 3 estrellas">${stars.split("").join(" ")}</p>
       <div class="stats card">
         <div class="stat"><b>${s.correct}/${s.total}</b><span>Aciertos</span></div>
         <div class="stat"><b>${fmtDuration(s.duration_ms)}</b><span>Tiempo</span></div>
@@ -36,6 +36,8 @@ export function render(root) {
         ? `<div class="card scroll" tabindex="0" role="region" aria-label="Hechos de la sesión">${lists}</div>`
         : `<p class="muted center small">El mapa de progreso se actualiza con cada sesión completada.</p><div class="grow"></div>`}
       <a class="btn primary" href="#seleccion">Otra sesión</a>
-      <a class="link center" href="#inicio">Terminar</a>
-    </div>`, { cls: "fixed", title: "Resumen" });
+      <a class="link center" href="#inicio">Salir</a>
+    </div>`, { cls: "fixed resumen", title: "Sesión terminada" });
+  // Solo al llegar desde la sesión, no al volver a esta pantalla
+  if (!s.played) { s.played = true; playEnd(); }
 }

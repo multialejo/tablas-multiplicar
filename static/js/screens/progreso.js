@@ -49,5 +49,5 @@ export async function render(root) {
         <div><h3>Mapa de tablas</h3>${heatmap(p.facts)}<div style="margin-top:var(--s1)">${legend}</div></div>
         ${side}
       </div>
-    </div>`, { cls: "wide", title: "Progreso" });
+    </div>`, { cls: "wide progreso", title: "Progreso" });
 }

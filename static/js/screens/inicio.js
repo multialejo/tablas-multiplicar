@@ -13,7 +13,7 @@ export async function render(root) {
       <div class="home-actions">
         <span class="home-chip streak${zero ? " zero" : ""}" role="img" aria-label="Racha: ${plural(streak, "día", "días")}">${icon("ico-fire")}<b>${streak}</b></span>
         <a class="home-play" href="#seleccion">${icon("ico-play")}JUGAR</a>
-        <a class="home-chip stats" href="#progreso" aria-label="Estadísticas">${icon("ico-bars")}</a>
+        <a class="home-chip stats" href="#progreso" aria-label="Progreso">${icon("ico-bars")}</a>
       </div>
     </div>`, { title: "Inicio" });
 }

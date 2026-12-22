@@ -10,9 +10,12 @@ export const icon = (id, viewBox = "0 0 24 24") =>
   `<svg viewBox="${viewBox}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 /** Barra superior: ← volver · título · espacio o botón de ícono. */
-export function topbar(title, { back = null, right = "" } = {}) {
+export const backButton = (label = "Volver") =>
+  `<button type="button" class="back" aria-label="${label}">${icon("ico-back")}</button>`;
+
+export function topbar(title, { back = null, backLabel = "Volver", right = "" } = {}) {
   const b = back
-    ? `<a class="back" href="${back}" aria-label="Volver">←</a>`
+    ? `<a class="back" href="${back}" aria-label="${backLabel}">${icon("ico-back")}</a>`
     : `<span class="back"></span>`;
   return `<header class="topbar">${b}<span class="title">${title}</span>${right || '<span class="spacer"></span>'}</header>`;
 }

@@ -31,6 +31,8 @@ class SettingsIn(BaseModel):
     tables_mode: Literal["recommended", "all", "manual"]
     tables_manual: list[int] = Field(default_factory=list)
     questions_per_game: int = Field(ge=config.QUESTIONS_MIN, le=config.QUESTIONS_MAX)
+    time_limit_s: Literal[10, 20] | None = config.TIME_LIMIT_DEFAULT_S  # None = sin límite
+    sound: bool = True
 
 
 class SessionIn(BaseModel):
@@ -63,7 +65,7 @@ def put_settings(body: SettingsIn, store: Store = Depends(get_store)):
     manual = [t for t in body.tables_manual if 1 <= t <= 10]
     if body.tables_mode == "manual" and not manual:
         raise HTTPException(422, "Elige al menos una tabla")
-    return store.save_settings(body.tables_mode, manual, body.questions_per_game)
+    return store.save_settings(body.tables_mode, manual, body.questions_per_game, body.time_limit_s, body.sound)
 
 
 @router.get("/games")

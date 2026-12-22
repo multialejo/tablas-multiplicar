@@ -47,6 +47,7 @@ def test_defaults_and_settings(env):
     r = client.put("/api/settings", json={"tables_mode": "manual", "tables_manual": [9, 7, 7],
                                           "questions_per_game": 5}).json()
     assert r["tables_manual"] == [7, 9] and r["questions_per_game"] == 5
+    assert r["time_limit_s"] == 20 and r["sound"] is True
     assert client.get("/api/games").json() == [{"id": "trivia", "name": "Trivia"}]
 
 
@@ -102,7 +103,7 @@ def test_timeout_recorded_as_wrong(env):
     assert summ["mean_ms"] == 1500  # el fallo por tiempo no cuenta en la media
     conn = db.connect(path)
     row = conn.execute("SELECT answer, time_ms, correct FROM attempts ORDER BY id LIMIT 1").fetchone()
-    assert tuple(row) == (None, 10000, 0)
+    assert tuple(row) == (None, 20000, 0)  # 20 s por defecto
 
 
 def test_discarded_session_does_not_count(env):
@@ -158,3 +159,49 @@ def test_improved_and_recommended(env):
     assert all(order[x["after"]] > order[x["before"]] for x in summ["improved"])
     # ≥ 20 intentos: las recomendadas dejan de ser las fijas
     assert client.get("/api/settings").json()["recommended"] != [2, 3, 6, 7]
+
+
+def test_time_limit_and_sound_settings(env):
+    client, _, path = env
+    base = {"tables_mode": "all", "tables_manual": [], "questions_per_game": 5}
+    assert client.put("/api/settings", json={**base, "time_limit_s": 15}).status_code == 422
+    r = client.put("/api/settings", json={**base, "time_limit_s": 10, "sound": False}).json()
+    assert r["time_limit_s"] == 10 and r["sound"] is False
+    s, _, res = play(client, timeout_at={0}, ms=99_000)
+    assert s["time_limit_ms"] == 10_000
+    conn = db.connect(path)
+    times = [r["time_ms"] for r in conn.execute("SELECT time_ms FROM attempts ORDER BY id")]
+    assert times == [10_000] * 5  # el fallo por tiempo y los demás quedan en el límite
+
+    # Sin límite: no hay fallo por tiempo y el tiempo se acota a 60 s
+    r = client.put("/api/settings", json={**base, "time_limit_s": None}).json()
+    assert r["time_limit_s"] is None
+    s = client.post("/api/sessions", json={"game": "trivia"}).json()
+    assert s["time_limit_ms"] is None
+    q = client.get(f"/api/sessions/{s['id']}/next").json()
+    url = f"/api/sessions/{s['id']}/attempts"
+    assert client.post(url, json={"a": q["a"], "b": q["b"], "answer": None, "time_ms": 1}).status_code == 409
+    client.post(url, json={"a": q["a"], "b": q["b"], "answer": q["a"] * q["b"], "time_ms": 500_000})
+    assert conn.execute("SELECT time_ms FROM attempts ORDER BY id DESC LIMIT 1").fetchone()[0] == 60_000
+
+
+def test_migration_adds_new_columns(tmp_path):
+    path = tmp_path / "old.db"
+    conn = db.connect(path)
+    conn.executescript("""
+      CREATE TABLE settings (player_id INTEGER PRIMARY KEY, tables_mode TEXT NOT NULL DEFAULT 'recommended',
+        tables_manual TEXT NOT NULL DEFAULT '[2,3,6,7]', questions_per_game INTEGER NOT NULL DEFAULT 12);
+      CREATE TABLE sessions (id INTEGER PRIMARY KEY, player_id INTEGER NOT NULL, game TEXT NOT NULL,
+        status TEXT NOT NULL, tables TEXT NOT NULL, n_questions INTEGER NOT NULL, started_at TEXT NOT NULL,
+        ended_at TEXT, active_ms INTEGER);
+      INSERT INTO settings (player_id, questions_per_game) VALUES (1, 7);
+      INSERT INTO sessions (player_id, game, status, tables, n_questions, started_at)
+        VALUES (1, 'trivia', 'completed', '[2]', 7, '2026-12-17T18:00:00');
+    """)
+    conn.commit(); conn.close()
+    db.init(path)
+    db.init(path)  # idempotente
+    conn = db.connect(path)
+    st = conn.execute("SELECT questions_per_game, time_limit_s, sound FROM settings").fetchone()
+    assert tuple(st) == (7, 20, 1)
+    assert conn.execute("SELECT time_limit_s FROM sessions").fetchone()[0] == 10

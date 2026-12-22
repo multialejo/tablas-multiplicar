@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS settings (
   tables_mode        TEXT    NOT NULL DEFAULT 'recommended'
                      CHECK (tables_mode IN ('recommended', 'all', 'manual')),
   tables_manual      TEXT    NOT NULL DEFAULT '[2,3,6,7]',
-  questions_per_game INTEGER NOT NULL DEFAULT 12
+  questions_per_game INTEGER NOT NULL DEFAULT 12,
+  time_limit_s       INTEGER DEFAULT 20 CHECK (time_limit_s IN (10, 20)),  -- NULL = sin límite
+  sound              INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS sessions (
   id          INTEGER PRIMARY KEY,
@@ -16,6 +18,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   status      TEXT    NOT NULL CHECK (status IN ('active', 'completed', 'discarded')),
   tables      TEXT    NOT NULL,
   n_questions INTEGER NOT NULL,
+  time_limit_s INTEGER DEFAULT 10,  -- copia de la configuración; NULL = sin límite
   started_at  TEXT    NOT NULL,
   ended_at    TEXT,
   active_ms   INTEGER
@@ -56,7 +59,24 @@ def connect(path: Path) -> sqlite3.Connection:
     return conn
 
 
+# Columnas añadidas después de crear la base: (tabla, columna, definición).
+# CREATE TABLE IF NOT EXISTS no toca tablas existentes, así que se añaden aquí.
+MIGRATIONS = [
+    ("settings", "time_limit_s", "INTEGER DEFAULT 20 CHECK (time_limit_s IN (10, 20))"),
+    ("settings", "sound", "INTEGER NOT NULL DEFAULT 1"),
+    ("sessions", "time_limit_s", "INTEGER DEFAULT 10"),  # las sesiones antiguas eran de 10 s
+]
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    for table, column, definition in MIGRATIONS:
+        cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
 def init(path: Path) -> None:
     with connect(path) as conn:
         conn.executescript(SCHEMA)
+        migrate(conn)
     conn.close()
